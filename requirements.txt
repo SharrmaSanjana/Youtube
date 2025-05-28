@@ -1,0 +1,15 @@
+Flask
+Flask-SQLAlchemy
+Flask-Login
+Flask-WTF
+Flask-Mail
+Flask-Caching
+Flask-Migrate
+python-dotenv
+Flask-Script
+werkzeug
+moviepy
+WTForms
+Flask-Uploads
+Flask-Session
+email-validator

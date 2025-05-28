@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2 class="text-3xl font-bold mb-4"><i class="fas fa-home"></i> Welcome to YouTube</h2>
+    <form method="GET" action="{{ url_for('main.search') }}" class="mb-4">
+        <input type="text" name="query" placeholder="Search..." class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 dark:text-gray-400 leading-tight focus:outline-none focus:shadow-outline">
+    </form>
+    <div x-data="{ loading: true }" x-init="loading = false" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <template x-if="loading">
+            <div class="w-full">
+                <div class="bg-white dark:bg-gray-800 p-4 rounded shadow glass hover-border animate-pulse">
+                    <div class="h-40 bg-gray-300 dark:bg-gray-700 rounded mb-4"></div>
+                    <div class="h-6 bg-gray-300 dark:bg-gray-700 rounded mb-2"></div>
+                    <div class="h-4 bg-gray-300 dark:bg-gray-700 rounded mb-2"></div>
+                    <div class="h-4 bg-gray-300 dark:bg-gray-700 rounded mb-2"></div>
+                    <div class="h-4 bg-gray-300 dark:bg-gray-700 rounded mb-2"></div>
+                </div>
+            </div>
+        </template>
+        <template x-if="!loading">
+            <div class="w-full">
+                {% for video in videos.items %}
+                    <div class="bg-white dark:bg-gray-800 p-4 rounded shadow glass hover-border">
+                        <h3 class="text-xl font-semibold"><i class="fas fa-video"></i> {{ video.title }}</h3>
+                        <p class="text-gray-700 dark:text-gray-400"><i class="fas fa-info-circle"></i> {{ video.description }}</p>
+                        <p class="text-gray-500 text-sm"><i class="fas fa-user"></i> Uploaded by {{ video.user.username }} on {{ video.timestamp.strftime('%Y-%m-%d') }}</p>
+                        <p class="text-gray-500 text-sm"><i class="fas fa-thumbs-up"></i> Likes/Dislikes Ratio: {{ video.likes.count() / (video.likes.count() + video.dislikes.count()) if (video.likes.count() + video.dislikes.count()) > 0 else 0 | round(2) }}</p>
+                        <a href="{{ url_for('main.video_detail', video_id=video.id) }}" class="text-blue-500"><i class="fas fa-play-circle"></i> Watch Video</a>
+                        {% if video.is_short %}
+                            <span class="text-green-500 text-sm">Shorts</span>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </template>
+    </div>
+    <div class="mt-4">
+        {% if videos.has_prev %}
+            <a href="{{ url_for('main.home', page=videos.prev_num) }}" class="text-blue-500"><i class="fas fa-arrow-left"></i> Previous</a>
+        {% endif %}
+        {% if videos.has_next %}
+            <a href="{{ url_for('main.home', page=videos.next_num) }}" class="text-blue-500"><i the="fas fa-arrow-right"></i> Next</a>
+        {% endif %}
+    </div>
+{% endblock %}

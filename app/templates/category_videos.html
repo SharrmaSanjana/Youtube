@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2 class="text-3xl font-bold mb-4">{{ category.name }}</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for video in videos %}
+            <div class="bg-white p-4 rounded shadow">
+                <h3 class="text-xl font-semibold">{{ video.title }}</h3>
+                <p class="text-gray-700">{{ video.description }}</p>
+                <p class="text-gray-500 text-sm">Uploaded by {{ video.user.username }} on {{ video.timestamp.strftime('%Y-%m-%d') }}</p>
+                <p class="text-gray-500 text-sm">Likes/Dislikes Ratio: {{ video.likes / (video.likes + video.dislikes) if (video.likes + video.dislikes) > 0 else 0 | round(2) }}</p>
+                <a href="{{ url_for('main.video_detail', video_id=video.id) }}" class="text-blue-500">Watch Video</a>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

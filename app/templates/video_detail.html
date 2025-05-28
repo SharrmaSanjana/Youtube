@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mx-auto mt-6 px-4">
+    <div class="video-container mb-6">
+        <!-- Video Player -->
+        <div class="relative">
+            <video id="videoPlayer" controls class="w-full rounded-lg shadow-lg">
+                <source src="{{ url_for('video_routes.uploaded_file', filename=video.filename) }}" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+
+        <!-- Video Info Section -->
+        <div class="video-info mt-4">
+            <h2 class="text-3xl font-bold">{{ video.title }}</h2>
+            <div class="d-flex justify-content-between align-items-center mt-2">
+                <div>
+                    <span class="badge {% if video.is_short %}badge-info{% else %}badge-primary{% endif %}">
+                        {% if video.is_short %}Short{% else %}Video{% endif %}
+                    </span>
+                    <span class="badge badge-secondary">{{ "%.2f"|format(video.length/60) }} minutes</span>
+                    <span class="badge badge-dark">{{ video.views }} views</span>
+                </div>
+                {% if current_user == video.user %}
+                <a href="{{ url_for('video_upload.edit_video', video_id=video.id) }}" class="btn btn-sm btn-outline-primary">
+                    Edit Video
+                </a>
+                {% endif %}
+            </div>
+            <p class="text-gray-700 mt-2">{{ video.description }}</p>
+            <p class="text-gray-500 text-sm">Uploaded by {{ video.user.username }} on {{ video.timestamp.strftime('%Y-%m-%d') }}</p>
+
+            <!-- Like / Dislike Buttons -->
+            <div class="flex space-x-4 mt-4">
+                <form method="POST" action="{{ url_for('main.like', video_id=video.id) }}" class="inline" id="likeForm">
+                    {{ form.hidden_tag() }}
+                    <button type="submit" class="flex items-center bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">
+                        <i class="fas fa-thumbs-up mr-2"></i> Like
+                    </button>
+                </form>
+                <form method="POST" action="{{ url_for('main.dislike', video_id=video.id) }}" class="inline" id="dislikeForm">
+                    {{ form.hidden_tag() }}
+                    <button type="submit" class="flex items-center bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">
+                        <i class="fas fa-thumbs-down mr-2"></i> Dislike
+                    </button>
+                </form>
+            </div>
+            <p class="text-gray-500 text-sm mt-2">Likes: <span id="likesCount">{{ video.likes_count }}</span> | Dislikes: <span id="dislikesCount">{{ video.dislikes_count }}</span></p>
+
+            <!-- Subscribe / Unsubscribe Button -->
+            {% if current_user != video.user %}
+                {% if current_user.is_authenticated %}
+                    {% if current_user.is_subscribed(video.user) %}
+                        <form method="POST" action="{{ url_for('main.unsubscribe', user_id=video.user.id) }}">
+                            <button type="submit" class="form-button bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Unsubscribe</button>
+                        </form>
+                    {% else %}
+                        <form method="POST" action="{{ url_for('main.subscribe', user_id=video.user.id) }}">
+                            <button type="submit" class="form-button bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Subscribe</button>
+                        </form>
+                    {% endif %}
+                {% else %}
+                    <p>Please <a href="{{ url_for('auth.login') }}">login</a> to subscribe.</p>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Comments Section -->
+    <div class="comments-section mt-6">
+        <h3 class="text-2xl font-bold mb-4">Comments</h3>
+        
+        <!-- Comment Form -->
+        <form method="POST" action="{{ url_for('main.video_detail', video_id=video.id) }}">
+            {{ form.hidden_tag() }}
+            <div class="mb-4">
+                {{ form.comment.label(class="block text-gray-700 text-sm font-bold mb-2") }}
+                {{ form.comment(class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline") }}
+            </div>
+            <div class="mb-4">
+                {{ form.submit(class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline") }}
+            </div>
+        </form>
+
+        <!-- Comment List -->
+        <ul class="space-y-4">
+            {% for comment in comments %}
+                <li class="bg-white p-4 rounded-lg shadow mb-4">
+                    <p class="text-gray-700">{{ comment.text }}</p>
+                    <p class="text-gray-500 text-sm">Posted by {{ comment.user.username }} on {{ comment.timestamp.strftime('%Y-%m-%d') }}</p>
+                    {% if comment.replies %}
+                        <ul class="ml-4 mt-2 space-y-2">
+                            {% for reply in comment.replies %}
+                                <li class="bg-gray-100 p-2 rounded-lg shadow">
+                                    <p class="text-gray-700">{{ reply.text }}</p>
+                                    <p class="text-gray-500 text-sm">Posted by {{ reply.user.username }} on {{ reply.timestamp.strftime('%Y-%m-%d') }}</p>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const videoPlayer = document.getElementById('videoPlayer');
+    let hasCountedView = false;
+
+    videoPlayer.addEventListener('timeupdate', function() {
+        const currentTime = videoPlayer.currentTime;
+        const duration = videoPlayer.duration;
+
+        if (!hasCountedView && currentTime >= duration / 4) {
+            hasCountedView = true;
+            fetch('{{ url_for("video_routes.increment_view", video_id=video.id) }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                }
+            }).then(response => response.json())
+              .then(data => {
+                  console.log('View count incremented:', data);
+              }).catch(error => {
+                  console.error('Error incrementing view count:', error);
+              });
+        }
+    });
+
+    document.getElementById('likeForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        fetch(this.action, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        }).then(response => response.json())
+          .then(data => {
+              document.getElementById('likesCount').textContent = data.likes;
+              document.getElementById('dislikesCount').textContent = data.dislikes;
+          }).catch(error => {
+              console.error('Error updating like count:', error);
+          });
+    });
+
+    document.getElementById('dislikeForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        fetch(this.action, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        }).then(response => response.json())
+          .then(data => {
+              document.getElementById('likesCount').textContent = data.likes;
+              document.getElementById('dislikesCount').textContent = data.dislikes;
+          }).catch(error => {
+              console.error('Error updating dislike count:', error);
+          });
+    });
+});
+</script>
+{% endblock %}

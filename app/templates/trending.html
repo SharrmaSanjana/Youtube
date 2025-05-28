@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2 class="text-3xl font-bold mb-4"><i class="fas fa-fire"></i> Trending</h2>
+    <h3 class="text-2xl font-semibold mb-4">Trending Videos</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+        {% for video in trending_videos %}
+            <div class="bg-white dark:bg-gray-800 p-4 rounded shadow glass hover-border">
+                <h3 class="text-xl font-semibold">{{ video.title }}</h3>
+                <video controls class="w-full mb-4">
+                    <source src="{{ url_for('main.uploaded_file', filename=video.filename) }}" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+                <p class="text-gray-700 dark:text-gray-400">{{ video.description }}</p>
+                <p class="text-gray-500 text-sm">Uploaded by {{ video.user.username }} on {{ video.timestamp.strftime('%Y-%m-%d') }}</p>
+                <p class="text-gray-500 text-sm">Views: {{ video.views }}</p>
+                <p class="text-gray-500 text-sm">Likes: {{ video.likes }}</p>
+                <p class="text-gray-500 text-sm">Dislikes: {{ video.dislikes }}</p>
+                <a href="{{ url_for('main.video_detail', video_id=video.id) }}" class="text-blue-500"><i class="fas fa-play-circle"></i> Watch Video</a>
+            </div>
+        {% endfor %}
+    </div>
+    <h3 class="text-2xl font-semibold mb-4">Trending Shorts</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for short in trending_shorts %}
+            <div class="bg-white dark:bg-gray-800 p-4 rounded shadow glass hover-border">
+                <h3 class="text-xl font-semibold">{{ short.title }}</h3>
+                <video controls class="w-full mb-4">
+                    <source src="{{ url_for('main.uploaded_file', filename=short.filename) }}" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+                <p class="text-gray-700 dark:text-gray-400">{{ short.description }}</p>
+                <p class="text-gray-500 text-sm">Uploaded by {{ short.user.username }} on {{ short.timestamp.strftime('%Y-%m-%d') }}</p>
+                <p class="text-gray-500 text-sm">Views: {{ short.views }}</p>
+                <p class="text-gray-500 text-sm">Likes: {{ short.likes }}</p>
+                <p class="text-gray-500 text-sm">Dislikes: {{ short.dislikes }}</p>
+                <a href="{{ url_for('main.video_detail', video_id=short.id) }}" class="text-blue-500"><i class="fas fa-play-circle"></i> Watch Short</a>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

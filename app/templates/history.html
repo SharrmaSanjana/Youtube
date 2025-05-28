@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2 class="text-3xl font-bold mb-4"><i class="fas fa-history"></i> Watch History</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% if history %}
+            <form method="POST" action="{{ url_for('history.clear_history') }}">
+                {{ csrf_token() }}
+                <button type="submit" class="form-button bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline mb-4">Clear History</button>
+            </form>
+            {% for history_item in history %}
+                <div class="bg-white dark:bg-gray-800 p-4 rounded shadow glass hover-border">
+                    <h3 class="text-xl font-semibold">{{ history_item.video.title }}</h3>
+                    <video controls class="w-full mb-4">
+                        <source src="{{ url_for('video_routes.uploaded_file', filename=history_item.video.filename) }}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                    <p class="text-gray-700 dark:text-gray-400">{{ history_item.video.description }}</p>
+                    <p class="text-gray-500 text-sm">Watched on {{ history_item.timestamp.strftime('%Y-%m-%d') }}</p>
+                    <p class="text-gray-500 text-sm">Uploaded by {{ history_item.video.user.username }}</p>
+                    <p class="text-gray-500 text-sm">Views: {{ history_item.video.views }}</p>
+                    <p class="text-gray-500 text-sm">Likes: {{ history_item.video.likes_count }}</p>
+                    <p class="text-gray-500 text-sm">Dislikes: {{ history_item.video.dislikes_count }}</p>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>You have not watched any videos yet.</p>
+        {% endif %}
+    </div>
+    <a href="{{ url_for('main.home') }}">Go back to Home</a>
+{% endblock %}

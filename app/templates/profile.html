@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2 class="text-3xl font-bold mb-4">My Profile</h2>
+    <h3 class="text-2xl font-bold mb-4">My Videos</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for video in videos %}
+            <div class="bg-white p-4 rounded shadow">
+                <h3 class="text-xl font-semibold">{{ video.title }}</h3>
+                <p class="text-gray-700">{{ video.description }}</p>
+                <p class="text-gray-500 text-sm">Uploaded on {{ video.timestamp.strftime('%Y-%m-%d') }}</p>
+                <a href="{{ url_for('main.video_detail', video_id=video.id) }}" class="text-blue-500">Watch Video</a>
+                <form action="{{ url_for('main.delete_video', video_id=video.id) }}" method="post" class="mt-2">
+                    <button type="submit" class="bg-red-500 text-white p-2 rounded">Delete</button>
+                </form>
+            </div>
+        {% endfor %}
+    </div>
+    <h3 class="text-2xl font-bold mt-8 mb-4">My Subscriptions</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for subscription in subscriptions %}
+            <div class="bg-white p-4 rounded shadow">
+                <h3 class="text-xl font-semibold">{{ subscription.subscribed.username }}</h3>
+                <form action="{{ url_for('main.unsubscribe', user_id=subscription.subscribed.id) }}" method="post" class="mt-2">
+                    <button type="submit" class="bg-red-500 text-white p-2 rounded">Unsubscribe</button>
+                </form>
+            </div>
+        {% endfor %}
+    </div>
+    <h3 class="text-2xl font-bold mt-8 mb-4">My Playlists</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for playlist in playlists %}
+            <div class="bg-white p-4 rounded shadow">
+                <h3 class="text-xl font-semibold">{{ playlist.name }}</h3>
+                <p class="text-gray-700">{{ playlist.description }}</p>
+                <p class="text-gray-500 text-sm">Privacy: {{ playlist.privacy }}</p>
+                <a href="{{ url_for('main.playlist_detail', playlist_id=playlist.id) }}" class="text-blue-500">View Playlist</a>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

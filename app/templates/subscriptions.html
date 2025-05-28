@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h2 class="text-3xl font-bold mb-4"><i class="fas fa-subscript"></i> Subscriptions</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for subscription in subscriptions %}
+            <div class="bg-white dark:bg-gray-800 p-4 rounded shadow glass hover-border">
+                <h3 class="text-xl font-semibold">{{ subscription.subscribed.username }}</h3>
+                <p class="text-gray-700 dark:text-gray-400">Subscribed on {{ subscription.timestamp.strftime('%Y-%m-%d') }}</p>
+                <form method="POST" action="{{ url_for('subscriptions.unsubscribe', user_id=subscription.subscribed.id) }}">
+                    <button type="submit" class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Unsubscribe</button>
+                </form>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

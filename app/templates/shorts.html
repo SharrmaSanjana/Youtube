@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="shorts-container h-screen bg-black">
+    <div class="shorts-video-container relative h-full">
+        {% for short in shorts.items %}
+            <div class="short-item absolute inset-0 {% if not loop.first %}hidden{% endif %}" data-short-id="{{ short.id }}">
+                <video 
+                    class="w-full h-full object-contain"
+                    src="{{ url_for('video_routes.uploaded_file', filename=short.filename) }}"
+                    loop
+                    onclick="togglePlay(this)"
+                >
+                </video>
+                <!-- Video Controls -->
+                <div class="shorts-controls absolute right-4 bottom-20 flex flex-col space-y-4">
+                    <button onclick="likeVideo('{{ short.id }}')" class="text-white p-2 rounded-full bg-gray-800/50 hover:bg-gray-700/50">
+                        <i class="fas fa-heart text-2xl"></i>
+                        <span class="block text-xs">{{ short.likes.count() }}</span>
+                    </button>
+                    <button onclick="dislikeVideo('{{ short.id }}')" class="text-white p-2 rounded-full bg-gray-800/50 hover:bg-gray-700/50">
+                        <i class="fas fa-thumbs-down text-2xl"></i>
+                        <span class="block text-xs">{{ short.dislikes.count() }}</span>
+                    </button>
+                    <button onclick="toggleComments('{{ short.id }}')" class="text-white p-2 rounded-full bg-gray-800/50 hover:bg-gray-700/50">
+                        <i class="fas fa-comment text-2xl"></i>
+                        <span class="block text-xs">{{ short.comments|length }}</span>
+                    </button>
+                </div>
+                <!-- Video Info -->
+                <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+                    <h3 class="text-white text-lg font-bold">{{ short.title }}</h3>
+                    <p class="text-gray-200 text-sm">{{ short.description[:100] }}...</p>
+                    <div class="flex items-center mt-2">
+                        <img src="{{ url_for('static', filename='profile_pics/' + short.user.profile_picture) if short.user.profile_picture else url_for('static', filename='default_profile.png') }}" 
+                             class="w-8 h-8 rounded-full mr-2">
+                        <span class="text-white">@{{ short.user.username }}</span>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+        <!-- Navigation Buttons -->
+        <button id="prevShort" class="absolute top-1/2 left-4 transform -translate-y-1/2 text-white text-4xl opacity-50 hover:opacity-100">
+            <i class="fas fa-chevron-up"></i>
+        </button>
+        <button id="nextShort" class="absolute bottom-20 left-4 transform text-white text-4xl opacity-50 hover:opacity-100">
+            <i class="fas fa-chevron-down"></i>
+        </button>
+    </div>
+</div>
+
+<style>
+.shorts-container {
+    max-width: 500px;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+}
+
+.short-item {
+    transition: all 0.3s ease;
+}
+
+.short-item.sliding-up {
+    transform: translateY(-100%);
+}
+
+.short-item.sliding-down {
+    transform: translateY(100%);
+}
+
+@media (max-width: 500px) {
+    .shorts-container {
+        width: 100%;
+        height: 100vh;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const shorts = document.querySelectorAll('.short-item');
+    let currentIndex = 0;
+
+    function showShort(index) {
+        shorts.forEach(short => short.classList.add('hidden'));
+        shorts[index].classList.remove('hidden');
+        
+        // Auto-play the current video
+        const video = shorts[index].querySelector('video');
+        video.currentTime = 0;
+        video.play();
+    }
+
+    function nextShort() {
+        if (currentIndex < shorts.length - 1) {
+            shorts[currentIndex].classList.add('sliding-up');
+            currentIndex++;
+            setTimeout(() => {
+                showShort(currentIndex);
+                shorts[currentIndex - 1].classList.remove('sliding-up');
+            }, 300);
+        }
+    }
+
+    function prevShort() {
+        if (currentIndex > 0) {
+            shorts[currentIndex].classList.add('sliding-down');
+            currentIndex--;
+            setTimeout(() => {
+                showShort(currentIndex);
+                shorts[currentIndex + 1].classList.remove('sliding-down');
+            }, 300);
+        }
+    }
+
+    document.getElementById('nextShort').addEventListener('click', nextShort);
+    document.getElementById('prevShort').addEventListener('click', prevShort);
+
+    // Keyboard navigation
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowUp') {
+            prevShort();
+        } else if (e.key === 'ArrowDown') {
+            nextShort();
+        }
+    });
+
+    // Touch navigation
+    let touchStartY = 0;
+    document.addEventListener('touchstart', function(e) {
+        touchStartY = e.touches[0].clientY;
+    });
+
+    document.addEventListener('touchend', function(e) {
+        const touchEndY = e.changedTouches[0].clientY;
+        const diff = touchStartY - touchEndY;
+
+        if (Math.abs(diff) > 50) {  // Minimum swipe distance
+            if (diff > 0) {
+                nextShort();
+            } else {
+                prevShort();
+            }
+        }
+    });
+
+    // Video controls
+    window.togglePlay = function(video) {
+        if (video.paused) {
+            video.play();
+        } else {
+            video.pause();
+        }
+    };
+
+    window.likeVideo = function(videoId) {
+        fetch(`/video/like/${videoId}`, { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                // Update like count in UI
+                const likeButton = document.querySelector(`[data-short-id="${videoId}"] .fa-heart`).nextElementSibling;
+                likeButton.textContent = data.likes;
+            });
+    };
+
+    window.dislikeVideo = function(videoId) {
+        fetch(`/video/dislike/${videoId}`, { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                // Update dislike count in UI
+                const dislikeButton = document.querySelector(`[data-short-id="${videoId}"] .fa-thumbs-down`).nextElementSibling;
+                dislikeButton.textContent = data.dislikes;
+            });
+    };
+});
+</script>
+{% endblock %}
